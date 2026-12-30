@@ -4,7 +4,7 @@
   const $ = id => document.getElementById(id);
   const storageKey = 'runway-lab-v1';
   const symbols = {USD:'$', INR:'₹', EUR:'€', GBP:'£', AED:'د.إ'};
-  const colors = ['#426846','#8da953','#b87054'];
+  const colors = ['#344bd0','#a47011','#b44942'];
   const dash = ['','5 3','2 4'];
   const scenarioNotes = ['Current plan','Faster receipts','Stress test'];
   let storageAvailable = true;
@@ -96,11 +96,11 @@
       const r=results[i], pts=r.rows.map(row=>xp(row.month).toFixed(2)+','+yp(row.closing).toFixed(2)).join(' ');
       svg+='<polyline class="series" points="'+pts+'" fill="none" stroke="'+colors[i]+'" stroke-width="'+(i===state.selected?2.8:1.7)+'" stroke-dasharray="'+dash[i]+'" opacity="'+(i===state.selected?1:.78)+'"/>';
       const end=r.rows[r.rows.length-1];
-      svg+='<circle cx="'+xp(end.month)+'" cy="'+yp(end.closing)+'" r="'+(i===state.selected?4:3)+'" fill="'+colors[i]+'" stroke="#fdfcf7" stroke-width="1.5"/>';
+      svg+='<circle cx="'+xp(end.month)+'" cy="'+yp(end.closing)+'" r="'+(i===state.selected?4:3)+'" fill="'+colors[i]+'" stroke="#ffffff" stroke-width="1.5"/>';
     });
     if(active.depletion!==null&&active.depletion>0){
       const row=active.rows[active.depletion],x=xp(row.month),y=yp(row.closing);
-      svg+='<circle cx="'+x+'" cy="'+y+'" r="5.2" fill="#fdfcf7" stroke="'+colors[state.selected]+'" stroke-width="2"/>';
+      svg+='<circle cx="'+x+'" cy="'+y+'" r="5.2" fill="#ffffff" stroke="'+colors[state.selected]+'" stroke-width="2"/>';
     }
     holder.innerHTML=svg+'</svg>';
     holder.setAttribute('aria-label',results.map(r=>r.name+': '+compact(r.ending)+' at forecast end; '+detail(r)).join(' '));

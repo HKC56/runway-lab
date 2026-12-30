@@ -42,7 +42,7 @@ Forecast rows are rounded to two decimal places. Growth applies from month 2. On
 
 ## Design
 
-Inspired by the clarity of editorial financial reports: a warm paper-like surface, restrained forest accents, crisp typographic hierarchy, charcoal feature blocks, dense but legible charts and ledger. The broad direction was researched using Pinterest's [dashboard design notes](https://guide.pinterest.com/design/dashboard-with-tiles/) and [Sandhill planner reference](https://in.pinterest.com/pin/1136314549765762881/). The interface, chart implementation and logo are original and do not use downloaded reference artwork.
+Inspired by the clarity of editorial financial reports: a cool porcelain surface, midnight navy masthead, ultramarine feature panel, warm amber accents, crisp typographic hierarchy and dense but legible charts and ledger. The broad direction was researched using Pinterest's [dashboard design notes](https://guide.pinterest.com/design/dashboard-with-tiles/) and [Sandhill planner reference](https://in.pinterest.com/pin/1136314549765762881/). The interface, chart implementation and logo are original and do not use downloaded reference artwork.
 
 ## Architecture
 
