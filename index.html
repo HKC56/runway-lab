@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Runway Lab — a private, local-first cash scenario planner for teams.">
+<title>Runway Lab — Make room for tomorrow.</title>
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<script src="engine.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to workspace</a>
+<header class="topbar">
+  <a class="brand" href="#main" aria-label="Runway Lab home">
+    <svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="12" fill="currentColor"/><path d="M12 45L23 28 34 37 50 16M38 16h12v12" fill="none" stroke="#d7e89e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Runway<span class="brand-light">Lab</span><small> / 01</small></span>
+  </a>
+  <nav aria-label="Workspace"><a href="#main" class="nav-active">Overview</a><a href="#assumptions">Assumptions</a><a href="#ledger">Cash ledger</a></nav>
+  <div class="actions"><span id="save-state" role="status"><i></i> Saved on device</span><button class="button export" id="export" type="button"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg> Export CSV</button></div>
+</header>
+<main id="main" class="workspace">
+  <div class="breadcrumb"><span>WORKSPACES</span> <span class="divider">/</span> <span>FOUNDER'S DESK</span><span class="sample"><span class="dot"></span> SAMPLE DATA · EDITABLE</span></div>
+  <section class="intro">
+    <div>
+      <p class="eyebrow">THE FOUNDER'S FINANCE NOTEBOOK</p>
+      <h1>Make room for <em>tomorrow.</em></h1>
+      <p>One cash balance. Three possible futures. See how your assumptions change the months ahead.</p>
+    </div>
+    <div class="hero-tag"><span>PLAN · COMPARE · ADAPT</span><svg viewBox="0 0 180 65" aria-hidden="true"><path d="M4 57h172M4 37h172M4 17h172" stroke="#b6c1ab" stroke-dasharray="1 5"/><path d="M7 52 C43 52 39 33 63 34 S98 47 110 29 147 15 171 9" stroke="#2e5a43" stroke-width="2.2" fill="none"/><circle cx="171" cy="9" r="4" fill="#b2ca7c" stroke="#2e5a43"/></svg><small>MODEL THE NEXT MOVE, NOT THE PERFECT FUTURE.</small></div>
+  </section>
+  <section class="settings" aria-label="Forecast settings">
+    <label class="setting cash-setting"><span>Opening cash</span><div class="setting-row"><span id="cash-symbol" class="symbol">$</span><input id="opening-cash" type="number" min="0" max="1000000000" step="0.01" inputmode="decimal" aria-describedby="cash-help"></div><small id="cash-help">Available now, before month 1.</small></label>
+    <label class="setting"><span>Forecast horizon</span><select id="horizon"><option value="6">6 months</option><option value="12">12 months</option><option value="18">18 months</option><option value="24">24 months</option><option value="36">36 months</option></select><small>Monthly projection</small></label>
+    <label class="setting"><span>Display currency</span><select id="currency"><option value="USD">USD · US Dollar</option><option value="INR">INR · Rupee</option><option value="EUR">EUR · Euro</option><option value="GBP">GBP · Pound</option><option value="AED">AED · Dirham</option></select><small>Label only, no conversion</small></label>
+    <div class="settings-aside"><span class="setting-label">SCENARIO WORKSPACE</span><button class="reset" id="reset" type="button">Reset sample data ↗</button></div>
+  </section>
+  <section class="model-grid" aria-label="Cash forecast dashboard">
+    <article class="chart-panel panel">
+      <div class="card-heading"><div><span class="eyebrow">01 / PROJECTION</span><h2>Cash over time</h2></div><p class="chart-sub">Month-end balance<br>All scenarios</p></div>
+      <div class="hero-metric"><span class="metric-label" id="runway-label">BASE CASE · RUNWAY</span><div><strong id="runway">—</strong><span id="runway-unit">months</span></div><p id="runway-detail"></p></div>
+      <div id="chart" class="chart" role="img" aria-label="Projected scenario cash balances. Exact values are in the cash ledger."></div>
+      <div id="legend" class="legend" aria-label="Scenario chart legend"></div>
+    </article>
+    <aside class="insight panel">
+      <div class="insight-head"><span class="eyebrow">02 / WATCHLIST</span><span class="orbit" aria-hidden="true">✳</span></div>
+      <p class="insight-kicker" id="insight-kicker">A closer look at the base case.</p>
+      <h2 id="insight-title">What changes the picture?</h2>
+      <div class="insight-metrics">
+        <div><span>Month 1 recurring burn</span><strong id="burn">—</strong><small id="burn-detail"></small></div>
+        <div><span>Cash at forecast end</span><strong id="end-cash">—</strong><small id="end-detail"></small></div>
+        <div><span>Recurring break-even</span><strong id="break-even">—</strong><small>Revenue meets recurring costs; excludes one-offs.</small></div>
+      </div>
+      <div class="insight-note"><span>MODEL NOTE</span><p id="insight-note"></p></div>
+    </aside>
+  </section>
+  <section class="section" id="assumptions">
+    <div class="section-title"><div><p class="eyebrow">03 / YOUR ASSUMPTIONS</p><h2>Change the story.</h2></div><p>Use actual monthly cash receipts and payments, not accounting profit. Compare plausible changes one at a time.</p></div>
+    <div id="scenario-tabs" class="scenario-tabs" aria-label="Choose scenario to edit"></div>
+    <div class="editor panel">
+      <div class="editor-head"><div><span class="eyebrow" id="editor-kicker">MODEL 01 / BASE CASE</span><h3 id="editor-title">Operating assumptions</h3></div><span class="editable"><span class="dot"></span> EDITABLE</span></div>
+      <div class="field-grid">
+        <label><span>Month 1 receipts</span><div class="field-control"><span class="money-symbol">$</span><input type="number" id="revenue" min="0" max="1000000000" step="0.01" inputmode="decimal"></div><small>Cash actually received.</small></label>
+        <label><span>Month 1 recurring payments</span><div class="field-control"><span class="money-symbol">$</span><input type="number" id="costs" min="0" max="1000000000" step="0.01" inputmode="decimal"></div><small>Payroll, bills and other recurring costs.</small></label>
+        <label><span>Monthly receipt growth</span><div class="field-control"><input type="number" id="revenueGrowth" min="-95" max="25" step="0.1" inputmode="decimal"><span>%</span></div><small>Compounds each month (−95% to +25%).</small></label>
+        <label><span>Monthly payment growth</span><div class="field-control"><input type="number" id="costGrowth" min="-95" max="25" step="0.1" inputmode="decimal"><span>%</span></div><small>Compounds each month (−95% to +25%).</small></label>
+        <label><span>One-off payment</span><div class="field-control"><span class="money-symbol">$</span><input type="number" id="oneOff" min="0" max="1000000000" step="0.01" inputmode="decimal"></div><small>Equipment or a lump-sum expense.</small></label>
+        <label><span>One-off paid in month</span><div class="field-control"><input type="number" id="oneOffMonth" min="1" max="36" step="1" inputmode="numeric"><span>MO.</span></div><small>Outside the horizon: omitted.</small></label>
+        <label><span>Hypothetical financing inflow</span><div class="field-control"><span class="money-symbol">$</span><input type="number" id="funding" min="0" max="1000000000" step="0.01" inputmode="decimal"></div><small>Set to zero unless you want to model it.</small></label>
+        <label><span>Financing received in month</span><div class="field-control"><input type="number" id="fundingMonth" min="1" max="36" step="1" inputmode="numeric"><span>MO.</span></div><small>Outside the horizon: omitted.</small></label>
+      </div>
+      <div id="form-note" class="form-note" role="status"></div>
+      <div class="editor-foot"><div><strong>Scenario edits recalculate automatically.</strong><small>Growth applies from month 2. Financing is an assumption, not guaranteed cash.</small></div><button type="button" class="button secondary" id="copy-base">Copy base assumptions</button><button type="button" class="button secondary" id="restore-scenario">Reset this scenario</button></div>
+    </div>
+  </section>
+  <section class="section" id="ledger">
+    <div class="section-title"><div><p class="eyebrow">04 / MONTHLY CASH LEDGER</p><h2>Show your working.</h2></div><p>Every number comes from the same simple monthly cash equation. Download all three scenarios as CSV.</p></div>
+    <div class="ledger panel">
+      <div class="ledger-head"><h3 id="ledger-title">Base case · month by month</h3><span id="ledger-caption">USD · 18 months</span></div>
+      <div class="table-scroll" tabindex="0" aria-label="Scrollable monthly cash ledger"><table><caption class="sr-only">Selected scenario forecast by month. Negative figures are cash deficits.</caption><thead><tr><th scope="col">Month</th><th scope="col">Opening</th><th scope="col">Receipts</th><th scope="col">Payments</th><th scope="col">One-off</th><th scope="col">Financing</th><th scope="col">Net change</th><th scope="col">Closing</th></tr></thead><tbody id="ledger-rows"></tbody></table></div>
+      <div class="ledger-foot"><span><i class="zero-dot"></i> A shaded row indicates non-positive closing cash.</span><span>Month-end projection · not a bank reconciliation.</span></div>
+    </div>
+  </section>
+  <section class="method section" aria-labelledby="method-title">
+      <div><p class="eyebrow">05 / THE METHOD</p><h2 id="method-title">Simple by design.</h2><p>Change an input and see exactly what moves. No opaque scores, no prediction engine.</p></div>
+      <div class="equation"><span>CLOSING CASH</span><strong>Opening + receipts − payments<br>− one-off + financing</strong><p>Runway is the first month-end at or below zero (month 0 if cash starts at zero). A later recovery does not erase a prior shortfall. Recurring break-even is the first month where receipts ≥ recurring payments.</p></div>
+      <div class="method-note"><strong>Keep the big picture in mind.</strong><p>This is an educational planning model, not an accounting system or financial advice. It simplifies cash timing, taxes, debt, FX and funding. Actual intra-month cash can run out sooner. Data stays in browser storage, which is not encrypted.</p></div>
+  </section>
+  <footer><span>RUNWAY LAB <span class="brand-light">/ OPEN SOURCE</span></span><span>Local-first · No sign-up · No API key · v1.0</span><a href="#main">Back to top ↑</a></footer>
+</main>
+<noscript><p class="noscript">Enable JavaScript for this local cash model. No remote scripts are required.</p></noscript>
+</body>
+</html>

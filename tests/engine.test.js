@@ -1,0 +1,32 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const E=require('../engine.js');
+function model(overrides={},scenario={}) {
+  const d=E.defaults();
+  return {...d,cash:100,horizon:6,...overrides,scenarios:[{...d.scenarios[0],revenue:0,costs:0,revenueGrowth:0,costGrowth:0,oneOff:0,funding:0,...scenario},...d.scenarios.slice(1)]};
+}
+test('defaults are distinct fresh objects',()=>{const a=E.defaults();a.cash=0;a.scenarios[0].costs=0;const b=E.defaults();assert.equal(b.cash,240000);assert.equal(b.scenarios[0].costs,39000);});
+test('sample forecast matches expected audit figures',()=>{const all=E.compare(E.defaults());assert.deepEqual(all.map(s=>s.depletion),[13,null,8]);assert.deepEqual(all.map(s=>s.ending),[-67702.74,285809.95,-389492.51]);});
+test('sample horizon returns an opening row plus each month',()=>{const r=E.simulate(E.defaults(),0);assert.equal(r.rows.length,19);assert.equal(r.rows[0].closing,240000);assert.equal(r.rows[18].month,18);});
+test('month one starts from un-grown receipts and costs',()=>{const r=E.simulate(model({}, {revenue:10,costs:20,revenueGrowth:10,costGrowth:5}),0);assert.equal(r.rows[1].revenue,10);assert.equal(r.rows[1].costs,20);assert.equal(r.rows[2].revenue,11);assert.equal(r.rows[2].costs,21);});
+test('compounded growth uses month index rather than simple linear growth',()=>{const r=E.simulate(model({}, {revenue:100,revenueGrowth:10}),0);assert.equal(r.rows[3].revenue,121);});
+test('negative growth works',()=>{const r=E.simulate(model({}, {revenue:100,revenueGrowth:-20}),0);assert.equal(r.rows[3].revenue,64);});
+test('one-off costs occur exactly in the specified month',()=>{const r=E.simulate(model({}, {oneOff:50,oneOffMonth:3}),0);assert.deepEqual(r.rows.map(m=>m.oneOff),[0,0,0,50,0,0,0]);assert.equal(r.ending,50);});
+test('funding inflow occurs exactly in the specified month',()=>{const r=E.simulate(model({}, {funding:200,fundingMonth:4}),0);assert.equal(r.rows[3].closing,100);assert.equal(r.rows[4].closing,300);});
+test('events outside horizon are omitted',()=>{const r=E.simulate(model({}, {funding:999,fundingMonth:12,oneOff:999,oneOffMonth:8}),0);assert.equal(r.ending,100);});
+test('cash equality to zero is counted as a shortfall',()=>{const r=E.simulate(model({}, {costs:25}),0);assert.equal(r.depletion,4);assert.equal(r.rows[4].closing,0);});
+test('negative closing cash is preserved, not clamped',()=>{const r=E.simulate(model({}, {costs:80}),0);assert.equal(r.depletion,2);assert.equal(r.rows[2].closing,-60);});
+test('later funding cannot erase an earlier cash shortfall',()=>{const r=E.simulate(model({}, {costs:60,funding:1000,fundingMonth:4}),0);assert.equal(r.depletion,2);assert.ok(r.ending>0);});
+test('zero opening cash is month zero',()=>{const r=E.simulate(model({cash:0}, {revenue:100}),0);assert.equal(r.depletion,0);});
+test('positive cash throughout returns null depletion',()=>{const r=E.simulate(model({}, {costs:5}),0);assert.equal(r.depletion,null);});
+test('recurring break-even excludes one-offs and financing',()=>{const r=E.simulate(model({}, {revenue:50,costs:55,revenueGrowth:10,oneOff:100,oneOffMonth:2,funding:55,fundingMonth:1}),0);assert.equal(r.breakEven,2);});
+test('initial recurring burn excludes one-offs and funding',()=>{const r=E.simulate(model({}, {revenue:10,costs:15,oneOff:12,oneOffMonth:1,funding:99,fundingMonth:1}),0);assert.equal(r.firstMonthBurn,5);});
+test('ledger reconciles each row and carries forward closing',()=>{const r=E.simulate(E.defaults(),0);for(let m=1;m<r.rows.length;m++){const row=r.rows[m];assert.equal(row.opening,r.rows[m-1].closing);assert.equal(row.net,E.money(row.revenue-row.costs-row.oneOff+row.funding));assert.equal(row.closing,E.money(row.opening+row.net));}});
+test('fractional currency amounts round to cents',()=>{const r=E.simulate(model({cash:100.25},{revenue:0.1,costs:0.31}),0);assert.equal(r.rows[1].closing,100.04);assert.equal(r.rows[2].closing,99.83);});
+test('invalid numeric values fall back to defaults',()=>{const d=E.normalize({cash:NaN,horizon:null,scenarios:[{costs:'not a number',revenue:'',funding:false}]});assert.equal(d.cash,240000);assert.equal(d.horizon,18);assert.equal(d.scenarios[0].costs,39000);assert.equal(d.scenarios[0].revenue,18000);assert.equal(d.scenarios[0].funding,0);});
+test('invalid ranges and currency are normalized',()=>{const d=E.normalize({cash:-250,horizon:200,currency:'fake',selected:99,scenarios:[{revenueGrowth:999,costGrowth:-999,oneOffMonth:2.8}]});assert.equal(d.cash,0);assert.equal(d.horizon,36);assert.equal(d.selected,2);assert.equal(d.currency,'USD');assert.equal(d.scenarios[0].revenueGrowth,25);assert.equal(d.scenarios[0].costGrowth,-95);assert.equal(d.scenarios[0].oneOffMonth,3);});
+test('normalization does not allow arbitrary scenario names',()=>{const d=E.normalize({scenarios:[{name:'<img onerror=alert(1)>'}]});assert.equal(d.scenarios[0].name,'Base case');});
+test('currency changes the CSV label but not cash mathematics',()=>{const a=E.defaults(),b={...a,currency:'INR'};assert.equal(E.simulate(a,0).ending,E.simulate(b,0).ending);assert.match(E.csv(b),/"Base case","INR","0"/);});
+test('CSV contains one header plus all months for all three scenarios',()=>{const d=model();const rows=E.csv(d).split('\r\n');assert.equal(rows.length,1+3*7);assert.equal(rows[0].split(',').length,10);assert.match(rows[rows.length-1],/"Downside","USD","6"/);});
+test('extreme accepted values remain finite within safe cent range',()=>{const r=E.simulate(model({cash:1e9,horizon:36},{revenue:1e9,revenueGrowth:25}),0);r.rows.forEach(row=>{assert.ok(Number.isFinite(row.closing));assert.ok(Number.isSafeInteger(Math.round(row.closing*100)));});});
+test('model is deterministic and does not mutate caller input',()=>{const d=E.defaults(),before=JSON.stringify(d);assert.deepEqual(E.compare(d),E.compare(d));assert.equal(JSON.stringify(d),before);});
